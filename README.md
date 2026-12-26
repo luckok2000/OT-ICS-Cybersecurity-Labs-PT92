@@ -12,6 +12,7 @@ Hands-on **Operational Technology (OT)** and **Industrial Control Systems (ICS)*
 | :--- | :--- | :--- | :--- |
 | **[Lab 01](docs/lab01-data-historian.md)** | Data Historian & 6-Protocol OT Telemetry | `IE-9320`, `PLC_Collector`, `Data Historian0`, `Supervisory Workstation`, CIP, Modbus TCP (`502`), OPC-UA, IEC 61850 GOOSE / SV / MMS (`102`) | Ordered startup of 10-device hub topology; live dashboard displaying 6 simultaneous OT/ICS protocol charts; documented UI refresh workflow. |
 | **[Lab 02](docs/lab02-isa3000-dmz-hardening.md)** | ISA-3000 Industrial Firewall Audit, Debugging & Hardening | `ISA-3000-2C2F`, ASA `9.16(2)3`, Static 1-to-1 NAT, ACLs, Static Routing | Remediated 4 wide-open `permit ip any any` ACLs and off-subnet return routes; caught automatic `access-group` unbinding; verified PT 9.2.0 pre-NAT ACL matching via `hitcnt`; saved hardened policy (`2134 bytes [OK]`). |
+| **[Lab 03](docs/lab03-cyberobserver-threat-mitigation.md)** | CyberObserver Automated OT Threat Detection & Containment | `PT-CyberObserver0`, `ISR4331` `Router0`, `2960-24TT`, dynamic ACL playbook | Closed-loop SOAR-style containment: 6-device baseline, Rogue `1.1.1.4` flagged on dashboard, automatic `Cyber_Observer_Mitigation_Acl` push on `Router0`, verified `4/4` (`100% loss`) block. |
 
 ---
 
@@ -43,6 +44,15 @@ Full write-up and all 11 proof screenshots: [`docs/lab02-isa3000-dmz-hardening.m
 ![ISA-3000 IT DMZ OT Topology](assets/isa3000-dmz/isa3000-topology.png)
 
 ![ISA-3000 ACL Hit Count Proof](assets/isa3000-dmz/isa3000-acl-hitcnt-proof.png)
+
+### Lab 03: CyberObserver Automated OT Threat Detection & Containment
+`PT-CyberObserver0` executes closed-loop automated response on a 6-device baseline (`ISR4331` `Router0`, two `2960-24TT` switches, `Admin`, `PC1`, `Server0`). When `Rogue` (`1.1.1.4`) connects to `Switch1`, the controller raises a live Dashboard threat alert, substitutes `<rogue_device>` into its pre-staged ACL template, pushes `Cyber_Observer_Mitigation_Acl` to `Router0` (`10 deny ip host 1.1.1.4 any`, `20 permit ip any any (319 match(es))`), and isolates `Rogue` with verified `4/4` (`100% loss`) containment.
+
+| Live Dashboard Threat Alert | Auto-Pushed ACL on `Router0` | Rogue Blocked (`4/4` 100% Loss) |
+| :---: | :---: | :---: |
+| ![CyberObserver Dashboard Threat Alert](assets/cyberobserver/cyberobserver-dashboard-alert.png) | ![Router0 Auto-Pushed Mitigation ACL](assets/cyberobserver/cyberobserver-router-acl-before-after.png) | ![Rogue Ping Blocked 100 Percent Loss](assets/cyberobserver/cyberobserver-rogue-blocked-proof.png) |
+
+Full write-up and all 8 proof screenshots: [`docs/lab03-cyberobserver-threat-mitigation.md`](docs/lab03-cyberobserver-threat-mitigation.md)
 
 ---
 
@@ -128,12 +138,48 @@ Full write-up and all 11 proof screenshots: [`docs/lab02-isa3000-dmz-hardening.m
 
 </details>
 
+<details><summary>Lab 03: All CyberObserver Threat Mitigation Screenshots (8)</summary>
+
+1. **Converged topology with `Rogue` connected** (instruction note cropped out to remove sample access values).
+
+![cyberobserver-topology.png](assets/cyberobserver/cyberobserver-topology.png)
+
+2. **CLI Credentials table** showing managed UUID binding for `Router0` with zero plaintext secrets exposed.
+
+![cyberobserver-cli-credential.png](assets/cyberobserver/cyberobserver-cli-credential.png)
+
+3. **Baseline device inventory** confirming 6 `Managed` devices prior to plugging in `Rogue`.
+
+![cyberobserver-baseline-inventory.png](assets/cyberobserver/cyberobserver-baseline-inventory.png)
+
+4. **Dynamic `<rogue_device>` mitigation playbook** attached to `Router0` (`Cyber_Observer_Mitigation_Acl`).
+
+![cyberobserver-mitigation-playbook.png](assets/cyberobserver/cyberobserver-mitigation-playbook.png)
+
+5. **Rogue device detected** in inventory (`1.1.1.4`, `Collection Status: Rogue`).
+
+![cyberobserver-rogue-detected.png](assets/cyberobserver/cyberobserver-rogue-detected.png)
+
+6. **Live Dashboard threat alert** (`Threat: A rogue device is detected in the network.`, `Source: 1.1.1.4`).
+
+![cyberobserver-dashboard-alert.png](assets/cyberobserver/cyberobserver-dashboard-alert.png)
+
+7. **`Router0` CLI before/after ACL proof** showing empty baseline followed by auto-pushed `Cyber_Observer_Mitigation_Acl` (`10 deny ip host 1.1.1.4 any`, `20 permit ip any any (319 match(es))`).
+
+![cyberobserver-router-acl-before-after.png](assets/cyberobserver/cyberobserver-router-acl-before-after.png)
+
+8. **Containment proof on `Rogue` Command Prompt** (`ping 2.1.1.2` -> `Destination host unreachable.`, 4/4 `100% loss`).
+
+![cyberobserver-rogue-blocked-proof.png](assets/cyberobserver/cyberobserver-rogue-blocked-proof.png)
+
+</details>
+
 ---
 
 ## Roadmap (Phase 2 Planned)
 
-- **CyberObserver Threat Mitigation Lab:** Baseline OT asset inventory, simulated anomaly triggers, and incident triage aligned with plant-floor safety priorities.
-- **PROFINET PLC / HMI Automation Lab:** Dedicated real-time Layer-2 VLAN containment paired with supervisory HMI state monitoring.
+- **CyberObserver Threat Mitigation Lab:** Completed ([Lab 03](docs/lab03-cyberobserver-threat-mitigation.md)).
+- **PROFINET PLC / HMI Automation Lab:** Planned - dedicated real-time Layer-2 VLAN containment paired with supervisory HMI state monitoring.
 
 ---
 
@@ -146,7 +192,9 @@ OT-ICS-Cybersecurity-Labs-PT92/
   docs/
     lab01-data-historian.md
     lab02-isa3000-dmz-hardening.md
+    lab03-cyberobserver-threat-mitigation.md
   assets/
     data-historian/          (7 metadata-stripped PNGs)
     isa3000-dmz/             (11 metadata-stripped PNGs)
+    cyberobserver/           (8 metadata-stripped PNGs - 26 total)
 ```
