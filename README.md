@@ -34,11 +34,99 @@ An `ISA-3000-2C2F` (ASA `9.16(2)3`) enforces perimeter and zone isolation across
 
 Final `outside1_access_in` policy permits only `tcp/80` and `tcp/443` to `10.105.30.101`, `udp/500` and `udp/4500` to `10.105.30.104`, and explicit `deny ip any any`, saved to startup-config (`2134 bytes [OK]`). Verified `Malicious-User` blocked (100% loss) and `Good-User` loading `http://10.105.30.101`.
 
-Full write-up and all 10 proof screenshots: [`docs/lab02-isa3000-dmz-hardening.md`](docs/lab02-isa3000-dmz-hardening.md)
+| Malicious-User Blocked | Good-User HTTP BEFORE Fix (Request Timeout) | Good-User HTTP AFTER Fix (Allowed) |
+| :---: | :---: | :---: |
+| ![Malicious-User Blocked](assets/isa3000-dmz/isa3000-malicious-user-blocked.png) | ![Good-User HTTP Before Fix](assets/isa3000-dmz/isa3000-good-user-timeout-before.png) | ![Good-User HTTP After Fix](assets/isa3000-dmz/isa3000-good-user-http-proof.png) |
+
+Full write-up and all 11 proof screenshots: [`docs/lab02-isa3000-dmz-hardening.md`](docs/lab02-isa3000-dmz-hardening.md)
 
 ![ISA-3000 IT DMZ OT Topology](assets/isa3000-dmz/isa3000-topology.png)
 
 ![ISA-3000 ACL Hit Count Proof](assets/isa3000-dmz/isa3000-acl-hitcnt-proof.png)
+
+---
+
+## Full Screenshot Evidence Gallery
+
+<details><summary>Lab 01: All Data Historian & 6-Protocol OT Screenshots (7)</summary>
+
+1. **Converged 6-protocol Data Historian topology** (`IE-9320`, `PLC_Collector`, `Data Historian0`, `Supervisory Workstation`, and all OT protocol nodes with green links).
+
+![ot-historian-topology.png](assets/data-historian/ot-historian-topology.png)
+
+2. **`Data Historian0` JavaScript ingestion routine** receiving CIP telemetry and inserting records into the historian database.
+
+![ot-historian-ingest-script.png](assets/data-historian/ot-historian-ingest-script.png)
+
+3. **`PLC_Collector` multi-protocol aggregation script** polling/subscribing across CIP, PROFINET, Modbus, OPC-UA, MMS, SV, and GOOSE.
+
+![ot-plc-collector-6-protocol-script.png](assets/data-historian/ot-plc-collector-6-protocol-script.png)
+
+4. **`CIPClient` live serial output** confirming active tag exchange (`onReceive={"tag_1":1,"tag_2":10} from 10.0.0.2`).
+
+![ot-cip-client-live-output.png](assets/data-historian/ot-cip-client-live-output.png)
+
+5. **`Supervisory Workstation` live time-series chart** rendering `GoosePublisher@amp_pos` substation telemetry.
+
+![ot-supervisory-goose-chart.png](assets/data-historian/ot-supervisory-goose-chart.png)
+
+6. **`Supervisory Workstation` live time-series chart** rendering `CIP@tag_1` factory automation telemetry.
+
+![ot-supervisory-cip-chart.png](assets/data-historian/ot-supervisory-cip-chart.png)
+
+7. **Hero dashboard rendering all 6 live OT protocol telemetry charts** (`CIP`, `Modbus`, `OPC-UA`, `GOOSE`, `SV`, and `MMS`) simultaneously.
+
+![ot-historian-6-protocol-hero.png](assets/data-historian/ot-historian-6-protocol-hero.png)
+
+</details>
+
+<details><summary>Lab 02: All ISA-3000 Firewall Audit & Hardening Screenshots (11)</summary>
+
+1. **Full `ISA-3000` IT / DMZ / OT segmentation topology** (`Outside1` level 0, `Inside1` level 50, `Inside2` level 100) with dual-zone `ASA4`/`ASA5`.
+
+![isa3000-topology.png](assets/isa3000-dmz/isa3000-topology.png)
+
+2. **Initial `ISA-3000-2C2F` interface status and running config** documenting security levels (`0`/`50`/`100`), static NAT mappings (`172.30.0.x` to `10.105.30.x`), and baseline `permit ip any any` ACLs.
+
+![isa3000-baseline-config-and-nat.png](assets/isa3000-dmz/isa3000-baseline-config-and-nat.png)
+
+3. **Initial `outside1_access_in` hardening** targeting DMZ real IPs (`172.30.0.11`, `172.30.0.14`) with explicit `deny ip any any` (`hitcnt=0`).
+
+![isa3000-acl-before.png](assets/isa3000-dmz/isa3000-acl-before.png)
+
+4. **`Malicious-User` Command Prompt** proving blocked ICMP to DMZ Modbus NAT (`10.105.30.100`, 100% loss) and OT Admin (`173.30.0.10`, destination unreachable).
+
+![isa3000-malicious-user-blocked.png](assets/isa3000-dmz/isa3000-malicious-user-blocked.png)
+
+5. **`Good-User` HTTP before fix** showing `Request Timeout` for `http://10.105.30.101` prior to return-route and pre-NAT ACL remediation.
+
+![isa3000-good-user-timeout-before.png](assets/isa3000-dmz/isa3000-good-user-timeout-before.png)
+
+6. **`VPN Server Outside` CLI** (`show ip interface brief` and `show ip route`) verifying `10.105.30.0/24` routes via `12.105.30.2` and diagnosing the ASA next-hop mismatch.
+
+![isa3000-wan-router-route-check.png](assets/isa3000-dmz/isa3000-wan-router-route-check.png)
+
+7. **ASA static route remediation** updating `outside1` next-hop for `11.105.30.0/24` and `13.105.30.0/24` from `11.105.30.1` to `12.105.30.1`.
+
+![isa3000-route-fix.png](assets/isa3000-dmz/isa3000-route-fix.png)
+
+8. **ASA `outside1_access_in` pre-NAT ACL update** permitting HTTP/HTTPS to mapped DMZ Web IP `10.105.30.101` ahead of `deny ip any any`.
+
+![isa3000-pre-nat-acl-update.png](assets/isa3000-dmz/isa3000-pre-nat-acl-update.png)
+
+9. **`Good-User` Web Browser post-fix proof** successfully loading `http://10.105.30.101` from the DMZ Web Server through `ISA-3000` NAT and ACL enforcement.
+
+![isa3000-good-user-http-proof.png](assets/isa3000-dmz/isa3000-good-user-http-proof.png)
+
+10. **Live `show access-list` verification** confirming `hitcnt=5` on `permit tcp any host 10.105.30.101 eq www` and `hitcnt=7` on `inside1_access_in`.
+
+![isa3000-acl-hitcnt-proof.png](assets/isa3000-dmz/isa3000-acl-hitcnt-proof.png)
+
+11. **Final ACL cleanup and startup save** removing stale real-IP rules, updating NAT-T to `udp eq 4500` on `10.105.30.104`, keeping `deny ip any any`, and saving via `write memory` (`2134 bytes copied [OK]`).
+
+![isa3000-acl-cleanup-saved.png](assets/isa3000-dmz/isa3000-acl-cleanup-saved.png)
+
+</details>
 
 ---
 
@@ -60,5 +148,5 @@ OT-ICS-Cybersecurity-Labs-PT92/
     lab02-isa3000-dmz-hardening.md
   assets/
     data-historian/          (7 metadata-stripped PNGs)
-    isa3000-dmz/             (10 metadata-stripped PNGs)
+    isa3000-dmz/             (11 metadata-stripped PNGs)
 ```

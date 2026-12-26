@@ -101,6 +101,10 @@ access-list outside1_access_in extended deny ip any any
 - **Live Hit Counter Proof:** `show access-list` shows **`hitcnt=5`** on `permit tcp any host 10.105.30.101 eq www` and **`hitcnt=7`** on `inside1_access_in`, while stale `172.30.0.11` rules stayed at `hitcnt=0`.
 - **Persistence:** Saved to startup-config via `write memory` (`2134 bytes copied [OK]`).
 
+**Before Fix (`Request Timeout` Prior to Route & Pre-NAT ACL Remediation):**
+![Good-User HTTP Request Timeout Before Fix](../assets/isa3000-dmz/isa3000-good-user-timeout-before.png)
+
+**After Fix (Authorized HTTP Allowed Through Pre-NAT ACL & Corrected Return Routes):**
 ![Good-User HTTP Access Proof](../assets/isa3000-dmz/isa3000-good-user-http-proof.png)
 
 ![ISA-3000 Live ACL Hit Count Proof](../assets/isa3000-dmz/isa3000-acl-hitcnt-proof.png)
