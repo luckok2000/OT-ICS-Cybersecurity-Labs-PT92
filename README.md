@@ -13,6 +13,7 @@ Hands-on **Operational Technology (OT)** and **Industrial Control Systems (ICS)*
 | **[Lab 01](docs/lab01-data-historian.md)** | Data Historian & 6-Protocol OT Telemetry | `IE-9320`, `PLC_Collector`, `Data Historian0`, `Supervisory Workstation`, CIP, Modbus TCP (`502`), OPC-UA, IEC 61850 GOOSE / SV / MMS (`102`) | Ordered startup of 10-device hub topology; live dashboard displaying 6 simultaneous OT/ICS protocol charts; documented UI refresh workflow. |
 | **[Lab 02](docs/lab02-isa3000-dmz-hardening.md)** | ISA-3000 Industrial Firewall Audit, Debugging & Hardening | `ISA-3000-2C2F`, ASA `9.16(2)3`, Static 1-to-1 NAT, ACLs, Static Routing | Remediated 4 wide-open `permit ip any any` ACLs and off-subnet return routes; caught automatic `access-group` unbinding; verified PT 9.2.0 pre-NAT ACL matching via `hitcnt`; saved hardened policy (`2134 bytes [OK]`). |
 | **[Lab 03](docs/lab03-cyberobserver-threat-mitigation.md)** | CyberObserver Automated OT Threat Detection & Containment | `PT-CyberObserver0`, `ISR4331` `Router0`, `2960-24TT`, dynamic ACL playbook | Closed-loop SOAR-style containment: 6-device baseline, Rogue `1.1.1.4` flagged on dashboard, automatic `Cyber_Observer_Mitigation_Acl` push on `Router0`, verified `4/4` (`100% loss`) block. |
+| **[Lab 04](docs/lab04-profinet-plc-hmi.md)** | Profinet PLC/HMI Control & Purdue Model Levels 0-5 | `IE-3400`, `Workstation`, `HMI-PT`, `PLC-PT`, `LED ACTUATOR`, PROFINET | Mapped Levels 0-5 with RFC 1918 addressing (`192.168.1.10` / `192.168.1.5`); discovered & bound PLC at `1000 ms`; verified bidirectional HMI `START`/`STOP` actuation on Level 0 LED. |
 
 ---
 
@@ -53,6 +54,15 @@ Full write-up and all 11 proof screenshots: [`docs/lab02-isa3000-dmz-hardening.m
 | ![CyberObserver Dashboard Threat Alert](assets/cyberobserver/cyberobserver-dashboard-alert.png) | ![Router0 Auto-Pushed Mitigation ACL](assets/cyberobserver/cyberobserver-router-acl-before-after.png) | ![Rogue Ping Blocked 100 Percent Loss](assets/cyberobserver/cyberobserver-rogue-blocked-proof.png) |
 
 Full write-up and all 8 proof screenshots: [`docs/lab03-cyberobserver-threat-mitigation.md`](docs/lab03-cyberobserver-threat-mitigation.md)
+
+### Lab 04: Profinet PLC/HMI Control & Purdue Model Levels 0-5
+Maps an industrial **PROFINET** control loop cleanly across the **Purdue Model (Levels 0-5)** using proper RFC 1918 addressing (`HMI-PT` `192.168.1.10/24`, `PLC-PT` `192.168.1.5/24`). Discovered both field nodes via `PT Industrial Automation App`, configured cyclic `1000 ms` updates bound to Controller IP `192.168.1.10`, and proved bidirectional HMI `START`/`STOP` actuation on the Level 0 process LED.
+
+| HMI `START` Active (Actuator ON) | HMI `STOP` Active (Actuator OFF) |
+| :---: | :---: |
+| ![HMI START Active and Level 0 LED Glowing Green](assets/profinet-plc-hmi/profinet-hmi-actuator-on.png) | ![HMI STOP Active and Level 0 LED Turned Off](assets/profinet-plc-hmi/profinet-hmi-actuator-off.png) |
+
+Full write-up and all 5 proof screenshots: [`docs/lab04-profinet-plc-hmi.md`](docs/lab04-profinet-plc-hmi.md)
 
 ---
 
@@ -174,12 +184,43 @@ Full write-up and all 8 proof screenshots: [`docs/lab03-cyberobserver-threat-mit
 
 </details>
 
+<details><summary>Lab 04: All Profinet PLC/HMI Screenshots (5)</summary>
+
+1. **Purdue Model Levels 0-5 topology** with converged green links across `IE-3400`, `Workstation`, `HMI-PT`, `PLC-PT`, and `LED ACTUATOR`.
+
+![profinet-purdue-topology.png](assets/profinet-plc-hmi/profinet-purdue-topology.png)
+
+2. **`PT Industrial Automation App` device discovery** showing `HMI` (`192.168.1.10`) and `PLC` (`192.168.1.5`) at initial `Frequency -1`.
+
+![profinet-device-discovery.png](assets/profinet-plc-hmi/profinet-device-discovery.png)
+
+3. **PLC configured** with cyclic `Frequency` `1000` ms, `Controller IP` `192.168.1.10`, and `GSD: None`.
+
+![profinet-plc-configured.png](assets/profinet-plc-hmi/profinet-plc-configured.png)
+
+4. **HMI `START` active** with both `ACTUATOR STATUS` and the Level 0 `LED ACTUATOR` glowing green.
+
+![profinet-hmi-actuator-on.png](assets/profinet-plc-hmi/profinet-hmi-actuator-on.png)
+
+5. **HMI `STOP` active** with both `ACTUATOR STATUS` and the Level 0 `LED ACTUATOR` turned back off.
+
+![profinet-hmi-actuator-off.png](assets/profinet-plc-hmi/profinet-hmi-actuator-off.png)
+
+</details>
+
 ---
 
-## Roadmap (Phase 2 Planned)
+## Roadmap
 
-- **CyberObserver Threat Mitigation Lab:** Completed ([Lab 03](docs/lab03-cyberobserver-threat-mitigation.md)).
-- **PROFINET PLC / HMI Automation Lab:** Planned - dedicated real-time Layer-2 VLAN containment paired with supervisory HMI state monitoring.
+### Phase 1 & Phase 2 (Completed)
+- **Lab 01:** Data Historian & 6-Protocol OT Telemetry ([Completed](docs/lab01-data-historian.md)).
+- **Lab 02:** ISA-3000 Industrial Firewall Audit, Debugging & Hardening ([Completed](docs/lab02-isa3000-dmz-hardening.md)).
+- **Lab 03:** CyberObserver Automated OT Threat Detection & Containment ([Completed](docs/lab03-cyberobserver-threat-mitigation.md)).
+- **Lab 04:** Profinet PLC/HMI Control & Purdue Model Levels 0-5 ([Completed](docs/lab04-profinet-plc-hmi.md)).
+
+### Phase 3 (Future Ideas)
+- **IEC 61850 GOOSE / SV & PTP Power Profile Substation Lab:** Dual-LAN PRP zero-recovery failover and sub-microsecond clock sync.
+- **Ladder Logic Safety Interlocks:** Fail-safe high-level cutoff rungs verified alongside physical Layer-1 emergency stops.
 
 ---
 
@@ -193,8 +234,10 @@ OT-ICS-Cybersecurity-Labs-PT92/
     lab01-data-historian.md
     lab02-isa3000-dmz-hardening.md
     lab03-cyberobserver-threat-mitigation.md
+    lab04-profinet-plc-hmi.md
   assets/
     data-historian/          (7 metadata-stripped PNGs)
     isa3000-dmz/             (11 metadata-stripped PNGs)
-    cyberobserver/           (8 metadata-stripped PNGs - 26 total)
+    cyberobserver/           (8 metadata-stripped PNGs)
+    profinet-plc-hmi/        (5 metadata-stripped PNGs - 31 total)
 ```
