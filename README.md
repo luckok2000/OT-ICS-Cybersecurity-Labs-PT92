@@ -1,6 +1,6 @@
 # OT/ICS Cybersecurity Labs (Cisco Packet Tracer 9.2.0)
 
-Hands-on **Operational Technology (OT)** and **Industrial Control Systems (ICS)** security labs built and verified in **Cisco Packet Tracer 9.2.0 (December 2026 release)**. This repository documents live multi-protocol telemetry collection across factory and power-grid protocols, followed by a full security audit, routing/NAT debugging workflow, and least-privilege hardening of a **Cisco ISA-3000-2C2F** industrial firewall.
+Hands-on **Operational Technology (OT)** and **Industrial Control Systems (ICS)** security labs built and verified in **Cisco Packet Tracer 9.2.0 (December 2026 release)**. Across **9 labs and 55 metadata-stripped proof screenshots**, this repository documents multi-protocol OT telemetry, industrial firewall hardening, automated threat containment, PROFINET PLC/HMI control, IEC 61850 substation protocols, IEEE 1588 PTP clock failover, and IE-3400 REP ring redundancy.
 
 > **Repository Hygiene & OPSEC Notice:** All `.pkt` and `.pka` project binaries are excluded via `.gitignore` and kept strictly local. Screenshots were inspected for sensitive data, excluding unmasked credentials, temporary mount paths, and local user identifiers. Every PNG in `assets/` was losslessly stripped of non-essential metadata chunks (`tEXt`, `zTXt`, `iTXt`, `eXIf`, `pHYs`, `tIME`) with zero pixel recompression.
 
@@ -14,6 +14,11 @@ Hands-on **Operational Technology (OT)** and **Industrial Control Systems (ICS)*
 | **[Lab 02](docs/lab02-isa3000-dmz-hardening.md)** | ISA-3000 Industrial Firewall Audit, Debugging & Hardening | `ISA-3000-2C2F`, ASA `9.16(2)3`, Static 1-to-1 NAT, ACLs, Static Routing | Remediated 4 wide-open `permit ip any any` ACLs and off-subnet return routes; caught automatic `access-group` unbinding; verified PT 9.2.0 pre-NAT ACL matching via `hitcnt`; saved hardened policy (`2134 bytes [OK]`). |
 | **[Lab 03](docs/lab03-cyberobserver-threat-mitigation.md)** | CyberObserver Automated OT Threat Detection & Containment | `PT-CyberObserver0`, `ISR4331` `Router0`, `2960-24TT`, dynamic ACL playbook | Closed-loop SOAR-style containment: 6-device baseline, Rogue `1.1.1.4` flagged on dashboard, automatic `Cyber_Observer_Mitigation_Acl` push on `Router0`, verified `4/4` (`100% loss`) block. |
 | **[Lab 04](docs/lab04-profinet-plc-hmi.md)** | Profinet PLC/HMI Control & Purdue Model Levels 0-5 | `IE-3400`, `Workstation`, `HMI-PT`, `PLC-PT`, `LED ACTUATOR`, PROFINET | Mapped Levels 0-5 with RFC 1918 addressing (`192.168.1.10` / `192.168.1.5`); discovered & bound PLC at `1000 ms`; verified bidirectional HMI `START`/`STOP` actuation on Level 0 LED. |
+| **[Lab 05](docs/lab05-iec61850-goose.md)** | IEC 61850 GOOSE Layer 2 Multicast & Subscriber Binding | `GoosePublisher`, `GooseSubscriber`, `010C.CD01.0001`, `FastEthernet0` | Verified zero IP/TCP (Layers 3-7 blank) at `delay(5000)` ms; proved BEFORE drop vs. AFTER accept (`"GOOSE subscriber receives data"`). |
+| **[Lab 06](docs/lab06-iec61850-mms.md)** | IEC 61850 MMS (TCP Port 102) Supervisory Exchange | `MMSServer`, `MMSClient`, IP/TCP port `102` | Verified `data1=123.45` and `data2=234.56` over routable TCP `102`; documented PT sample quirk using public IP `1.1.1.1`. |
+| **[Lab 07](docs/lab07-iec61850-sv.md)** | IEC 61850 Sampled Values (SV) Waveform Stream | `SvPublisher`, `SvSubscriber`, `010C.CD04.0001` | Confirmed continuous Layer 2 waveform streaming with zero IP/TCP headers (Layers 3-7 blank) accepted at `SvSubscriber`. |
+| **[Lab 08](docs/lab08-ptp-ir8340.md)** | PTP IEEE 1588 Power Profile & BMCA Failover | `IR8340`, `IE-9320`, `BoundaryClock1/2`, `P2pTransparent1/2`, `OrdinaryClock` | Verified BMCA tiebreaker (`Priority1=128`, `Class=248`, `Priority2=128`, lowest Clock ID wins) and automatic failover to `BoundaryClock2` after link cut. |
+| **[Lab 09](docs/lab09-rep-ie3400-ring.md)** | REP Segment 2 Ring Redundancy & Failover | `4x IE-3400` (`MLS-0/1/2/3`), REP Segment 2, `VLAN 10`/`VLAN 11` | Cut `MLS-1` to `MLS-3`; `MLS-0 Gig1/4` flipped `Alt -> Open` while `PC6` ping to `1.1.1.4` stayed `4/4`, `0%` loss, `0ms` avg. |
 
 ---
 
@@ -63,6 +68,47 @@ Maps an industrial **PROFINET** control loop cleanly across the **Purdue Model (
 | ![HMI START Active and Level 0 LED Glowing Green](assets/profinet-plc-hmi/profinet-hmi-actuator-on.png) | ![HMI STOP Active and Level 0 LED Turned Off](assets/profinet-plc-hmi/profinet-hmi-actuator-off.png) |
 
 Full write-up and all 5 proof screenshots: [`docs/lab04-profinet-plc-hmi.md`](docs/lab04-profinet-plc-hmi.md)
+
+### Lab 05: IEC 61850 GOOSE Layer 2 Multicast & Subscriber Verification
+Validates **IEC 61850 GOOSE** multicast traffic (`010C.CD01.0001`) with blank Layers 3-7, `delay(5000)` ms interval, and `FastEthernet0` binding. Proves BEFORE drop (`"The device does not have a service that accepts this frame"`) vs. AFTER accept (`"GOOSE subscriber receives data"`).
+
+| GOOSE Topology | BEFORE: Layer 2 Drop | AFTER: Layer 2 Accepted |
+| :---: | :---: | :---: |
+| ![GOOSE Topology](assets/goose/goose-01-topology.png) | ![GOOSE L2 Drop Before Binding](assets/goose/goose-04-subscriber-pdu-l2-drop.png) | ![GOOSE L2 Accepted After Binding](assets/goose/goose-07-subscriber-pdu-l2-accepted.png) |
+
+Full write-up and all 7 proof screenshots: [`docs/lab05-iec61850-goose.md`](docs/lab05-iec61850-goose.md)
+
+### Lab 06: IEC 61850 MMS (TCP Port 102) Supervisory Exchange
+Documents **IEC 61850 MMS** over routable IP/TCP port `102` exchanging `data1=123.45` and `data2=234.56` (like a control-room clipboard compared to raw Layer 2 GOOSE/SV pulses). Notes the PT sample lab quirk using public IP `1.1.1.1` instead of RFC 1918 space.
+
+![MMS Server to Client Topology](assets/mms/mms-01-topology.png)
+
+Full write-up and all 3 proof screenshots: [`docs/lab06-iec61850-mms.md`](docs/lab06-iec61850-mms.md)
+
+### Lab 07: IEC 61850 Sampled Values (SV) Waveform Stream
+Verifies **IEC 61850 SV** continuous waveform streaming over Layer 2 multicast `010C.CD04.0001` with zero IP/TCP encapsulation (Layers 3-7 blank).
+
+![SV Subscriber PDU Layer 2 Accepted](assets/sv/sv-02-subscriber-pdu-l2-accepted.png)
+
+Full write-up and both proof screenshots: [`docs/lab07-iec61850-sv.md`](docs/lab07-iec61850-sv.md)
+
+### Lab 08: PTP IEEE 1588 Power Profile & BMCA Failover (IR8340)
+Demonstrates **PTP IEEE 1588 Power Profile** across `IR8340` (`OrdinaryClock`, `BoundaryClock1` `0x00:50:0F:FF:FE:6C:2B:00`, `BoundaryClock2` `0x00:60:70:FF:FE:6B:50:00`) and two `IE-9320` transparent clocks. Verified BMCA tiebreaker (`Priority1=128`, `Class=248`, `Priority2=128`, lowest Clock ID wins) and automatic failover to `BoundaryClock2` after cutting `BoundaryClock1` to `P2pTransparent2`.
+
+| Baseline PTP Topology | Post-Cut Failover Proof (`OrdinaryClock`) |
+| :---: | :---: |
+| ![PTP Baseline Topology](assets/ptp-ir8340/ptp-01-topology-baseline.png) | ![OrdinaryClock Failover Proof](assets/ptp-ir8340/ptp-05-ordinaryclock-failover-proof.png) |
+
+Full write-up and all 5 proof screenshots: [`docs/lab08-ptp-ir8340.md`](docs/lab08-ptp-ir8340.md)
+
+### Lab 09: REP Segment 2 Ring Redundancy & Failover (4x IE-3400)
+Validates **Cisco REP Segment 2** ring failover across four `IE-3400` switches (`MLS-0/1/2/3`, non-RFC 1918 quirk `VLAN 10` `1.1.1.x` / `VLAN 11` `2.1.1.x`). Cutting `MLS-1` to `MLS-3` flipped `MLS-0 Gig1/4` from `Alt -> Open` while `PC6` ping to `1.1.1.4` stayed `4/4`, `0%` loss, `0ms` avg.
+
+| REP Baseline Ring Topology | Failover CLI (`Alt -> Open`) | `PC6` Post-Failover Ping (`4/4`, `0%` loss) |
+| :---: | :---: | :---: |
+| ![REP Baseline Ring Topology](assets/rep-ie3400-ring/rep-01-topology-baseline.png) | ![MLS-1 Failover REP Topology](assets/rep-ie3400-ring/rep-05-mls1-failover-topology.png) | ![PC6 Post-Failover Ping Proof](assets/rep-ie3400-ring/rep-06-pc6-ping-post-failover.png) |
+
+Full write-up and all 7 proof screenshots: [`docs/lab09-rep-ie3400-ring.md`](docs/lab09-rep-ie3400-ring.md)
 
 ---
 
@@ -208,6 +254,122 @@ Full write-up and all 5 proof screenshots: [`docs/lab04-profinet-plc-hmi.md`](do
 
 </details>
 
+<details><summary>Lab 05: All IEC 61850 GOOSE Screenshots (7)</summary>
+
+1. **GOOSE topology** (`GoosePublisher` to `GooseSubscriber` with lab instructions).
+
+![goose-01-topology.png](assets/goose/goose-01-topology.png)
+
+2. **`GoosePublisher` `main.js` script** bound to `FastEthernet0` (`delay(5000)` ms).
+
+![goose-02-publisher-script.png](assets/goose/goose-02-publisher-script.png)
+
+3. **`GooseSubscriber` PDU Layer 1** receiving multicast `010C.CD01.0001`.
+
+![goose-03-subscriber-pdu-l1.png](assets/goose/goose-03-subscriber-pdu-l1.png)
+
+4. **BEFORE drop proof** (`"The device does not have a service that accepts this frame"`).
+
+![goose-04-subscriber-pdu-l2-drop.png](assets/goose/goose-04-subscriber-pdu-l2-drop.png)
+
+5. **`GooseSubscriber` `main.js` script** binding listener to `FastEthernet0`.
+
+![goose-05-subscriber-script.png](assets/goose/goose-05-subscriber-script.png)
+
+6. **Accepted PDU envelope** at `GooseSubscriber`.
+
+![goose-06-subscriber-envelope-accepted.png](assets/goose/goose-06-subscriber-envelope-accepted.png)
+
+7. **AFTER accept proof** (`"GOOSE subscriber receives data"`, Layers 3-7 blank).
+
+![goose-07-subscriber-pdu-l2-accepted.png](assets/goose/goose-07-subscriber-pdu-l2-accepted.png)
+
+</details>
+
+<details><summary>Lab 06: All IEC 61850 MMS Screenshots (3)</summary>
+
+1. **MMS topology** (`MMSServer` to `MMSClient` over TCP port `102`).
+
+![mms-01-topology.png](assets/mms/mms-01-topology.png)
+
+2. **`MMSServer` `main.js` script** serving `data1=123.45` and `data2=234.56`.
+
+![mms-02-server-script.png](assets/mms/mms-02-server-script.png)
+
+3. **`MMSClient` `main.js` script** connecting to `1.1.1.1` (non-RFC 1918 PT sample quirk).
+
+![mms-03-client-script.png](assets/mms/mms-03-client-script.png)
+
+</details>
+
+<details><summary>Lab 07: All IEC 61850 SV Screenshots (2)</summary>
+
+1. **SV topology** (`SvPublisher` to `SvSubscriber`).
+
+![sv-01-topology.png](assets/sv/sv-01-topology.png)
+
+2. **`SvSubscriber` PDU Layer 2 accepted** (multicast `010C.CD04.0001`, Layers 3-7 blank).
+
+![sv-02-subscriber-pdu-l2-accepted.png](assets/sv/sv-02-subscriber-pdu-l2-accepted.png)
+
+</details>
+
+<details><summary>Lab 08: All PTP IEEE 1588 IR8340 Screenshots (5)</summary>
+
+1. **PTP baseline topology** (`OrdinaryClock`, `P2pTransparent1/2`, `BoundaryClock1/2`).
+
+![ptp-01-topology-baseline.png](assets/ptp-ir8340/ptp-01-topology-baseline.png)
+
+2. **`BoundaryClock1` grandmaster dataset** (`0x00:50:0F:FF:FE:6C:2B:00`, `Priority1=128`, `Class=248`, `Priority2=128`).
+
+![ptp-02-boundaryclock1-grandmaster.png](assets/ptp-ir8340/ptp-02-boundaryclock1-grandmaster.png)
+
+3. **`BoundaryClock2` synced to `BoundaryClock1`** prior to fault injection.
+
+![ptp-03-boundaryclock2-synced.png](assets/ptp-ir8340/ptp-03-boundaryclock2-synced.png)
+
+4. **PTP failover topology** with `BoundaryClock1` to `P2pTransparent2` cable cut.
+
+![ptp-04-topology-failover.png](assets/ptp-ir8340/ptp-04-topology-failover.png)
+
+5. **`OrdinaryClock` failover proof** locked onto `BoundaryClock2` (`0x00:60:70:FF:FE:6B:50:00`).
+
+![ptp-05-ordinaryclock-failover-proof.png](assets/ptp-ir8340/ptp-05-ordinaryclock-failover-proof.png)
+
+</details>
+
+<details><summary>Lab 09: All REP Segment 2 IE-3400 Ring Screenshots (7)</summary>
+
+1. **Baseline `4x IE-3400` ring topology** across `VLAN 10` (`1.1.1.x`) and `VLAN 11` (`2.1.1.x`).
+
+![rep-01-topology-baseline.png](assets/rep-ie3400-ring/rep-01-topology-baseline.png)
+
+2. **`MLS-1` baseline `show rep topology`** (`MLS-1 Gig1/3` `Sec`, `Gig1/4` `Pri`, `MLS-0 Gig1/4` `Alt`).
+
+![rep-02-mls1-rep-topology-baseline.png](assets/rep-ie3400-ring/rep-02-mls1-rep-topology-baseline.png)
+
+3. **`MLS-1` topology and baseline ping** to `1.1.1.4`.
+
+![rep-03-mls1-topology-and-ping.png](assets/rep-ie3400-ring/rep-03-mls1-topology-and-ping.png)
+
+4. **`PC6` baseline ping proof** (`4/4`, `0%` loss, `0ms` avg).
+
+![rep-04-pc6-ping-baseline.png](assets/rep-ie3400-ring/rep-04-pc6-ping-baseline.png)
+
+5. **`MLS-1` failover topology** showing `MLS-0 Gig1/4` flipped `Alt -> Open`.
+
+![rep-05-mls1-failover-topology.png](assets/rep-ie3400-ring/rep-05-mls1-failover-topology.png)
+
+6. **`PC6` post-failover ping proof** (`4/4`, `0%` loss, `0ms` avg).
+
+![rep-06-pc6-ping-post-failover.png](assets/rep-ie3400-ring/rep-06-pc6-ping-post-failover.png)
+
+7. **Post-cut ring topology** with `MLS-1` to `MLS-3` link disconnected.
+
+![rep-07-topology-link-cut.png](assets/rep-ie3400-ring/rep-07-topology-link-cut.png)
+
+</details>
+
 ---
 
 ## Roadmap
@@ -218,8 +380,15 @@ Full write-up and all 5 proof screenshots: [`docs/lab04-profinet-plc-hmi.md`](do
 - **Lab 03:** CyberObserver Automated OT Threat Detection & Containment ([Completed](docs/lab03-cyberobserver-threat-mitigation.md)).
 - **Lab 04:** Profinet PLC/HMI Control & Purdue Model Levels 0-5 ([Completed](docs/lab04-profinet-plc-hmi.md)).
 
-### Phase 3 (Future Ideas)
-- **IEC 61850 GOOSE / SV & PTP Power Profile Substation Lab:** Dual-LAN PRP zero-recovery failover and sub-microsecond clock sync.
+### Phase 3 (Completed)
+- **Lab 05:** IEC 61850 GOOSE Layer 2 Multicast & Subscriber Verification ([Completed](docs/lab05-iec61850-goose.md)).
+- **Lab 06:** IEC 61850 MMS (TCP Port 102) Supervisory Exchange ([Completed](docs/lab06-iec61850-mms.md)).
+- **Lab 07:** IEC 61850 Sampled Values (SV) Waveform Stream ([Completed](docs/lab07-iec61850-sv.md)).
+- **Lab 08:** PTP IEEE 1588 Power Profile & BMCA Failover (IR8340) ([Completed](docs/lab08-ptp-ir8340.md)).
+- **Lab 09:** REP Segment 2 Ring Redundancy & Failover (4x IE-3400) ([Completed](docs/lab09-rep-ie3400-ring.md)).
+
+### Future Ideas
+- **Dual-LAN PRP Zero-Recovery Failover:** Parallel Redundancy Protocol testing on substation hardware profiles.
 - **Ladder Logic Safety Interlocks:** Fail-safe high-level cutoff rungs verified alongside physical Layer-1 emergency stops.
 
 ---
@@ -235,9 +404,19 @@ OT-ICS-Cybersecurity-Labs-PT92/
     lab02-isa3000-dmz-hardening.md
     lab03-cyberobserver-threat-mitigation.md
     lab04-profinet-plc-hmi.md
+    lab05-iec61850-goose.md
+    lab06-iec61850-mms.md
+    lab07-iec61850-sv.md
+    lab08-ptp-ir8340.md
+    lab09-rep-ie3400-ring.md
   assets/
     data-historian/          (7 metadata-stripped PNGs)
     isa3000-dmz/             (11 metadata-stripped PNGs)
     cyberobserver/           (8 metadata-stripped PNGs)
-    profinet-plc-hmi/        (5 metadata-stripped PNGs - 31 total)
+    profinet-plc-hmi/        (5 metadata-stripped PNGs)
+    goose/                   (7 metadata-stripped PNGs)
+    mms/                     (3 metadata-stripped PNGs)
+    sv/                      (2 metadata-stripped PNGs)
+    ptp-ir8340/              (5 metadata-stripped PNGs)
+    rep-ie3400-ring/         (7 metadata-stripped PNGs - 55 total)
 ```
